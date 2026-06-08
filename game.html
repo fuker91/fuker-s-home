@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>热带岛屿 · 生存与科技</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; }
+        body {
+            background: #0a0a0a;
+            font-family: monospace;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+        .global-time {
+            position: fixed; top: 20px; right: 20px;
+            background: #1e1e1c; border: 1px solid #c9a03d; color: #ffd966;
+            font-size: 16px; font-weight: bold; padding: 6px 16px;
+            z-index: 10000; font-family: monospace; border-radius: 0;
+            box-shadow: 0 0 6px rgba(0,0,0,0.3);
+        }
+        .new-game-btn {
+            position: fixed; top: 20px; right: 230px;
+            background: #5f4a2e; border: none; color: #fff3cf;
+            font-size: 14px; padding: 5px 12px; cursor: pointer;
+            font-family: monospace; border-radius: 0; z-index: 10000;
+        }
+        .new-game-btn:hover { background: #7e623e; }
+        .main-container {
+            width: 1400px; max-width: 98vw; background: #2c2b26;
+            border-radius: 24px; display: flex; flex-wrap: wrap;
+            overflow: hidden; margin-top: 20px;
+        }
+        .left-vertical {
+            flex: 1.5; display: flex; flex-direction: column;
+            min-width: 200px; background: #1e1e1c;
+        }
+        .event-panel {
+            background: #1e1e1c; border-right: 2px solid #5a4a2e;
+            padding: 12px; height: 275px; display: flex; flex-direction: column; overflow: hidden;
+        }
+        .event-title {
+            color: #e6d5a8; border-bottom: 1px solid #7a6842; padding-bottom: 6px;
+            margin-bottom: 12px; font-size: 1.2rem; border-left: 4px solid #c9a03d; padding-left: 12px;
+        }
+        .event-log { flex: 1; overflow-y: auto; font-size: 14px; color: #f0e2b6; padding-right: 8px; }
+        .event-log p { margin: 8px 0; border-left: 3px solid #b87c4a; padding-left: 10px; }
+        .tech-panel {
+            background: #1e1e1c; border-right: 2px solid #5a4a2e;
+            border-top: 1px solid #5a4a2e; padding: 12px; display: flex; flex-direction: column;
+        }
+        .tech-title {
+            color: #e6d5a8; border-bottom: 1px solid #7a6842; padding-bottom: 6px;
+            margin-bottom: 12px; font-size: 1.2rem; border-left: 4px solid #c9a03d; padding-left: 12px;
+        }
+        .tech-content { display: flex; justify-content: center; align-items: center; position: relative; }
+        .tech-circle {
+            width: 80px; height: 80px; background: #2f2d24; border: 3px solid #c9a03d;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: 0.1s; font-size: 48px; position: relative;
+        }
+        .tech-circle:hover { background: #5f553a; transform: scale(0.96); }
+        .red-badge {
+            position: absolute; top: -5px; right: -5px; background-color: #ff3b30;
+            border-radius: 50%; min-width: 22px; height: 22px; display: flex;
+            align-items: center; justify-content: center; font-size: 12px;
+            font-weight: bold; color: white; padding: 0 5px; border: 1px solid #fff;
+        }
+        .home-panel {
+            background: #1e1e1c; border-right: 2px solid #5a4a2e;
+            border-top: 1px solid #5a4a2e; padding: 12px; display: none; flex-direction: column;
+        }
+        .home-title {
+            color: #e6d5a8; border-bottom: 1px solid #7a6842; padding-bottom: 6px;
+            margin-bottom: 12px; font-size: 1.2rem; border-left: 4px solid #c9a03d; padding-left: 12px;
+        }
+        .home-content { display: flex; justify-content: center; align-items: center; flex-direction: row; gap: 10px; flex-wrap: wrap; }
+        .home-circle {
+            width: 80px; height: 80px; background: #2f2d24; border: 3px solid #c9a03d;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 48px; cursor: pointer; transition: 0.1s;
+        }
+        .home-circle:hover { background: #5f553a; transform: scale(0.96); }
+        .paddock-circle {
+            width: 80px; height: 80px; background: #2f2d24; border: 3px solid #c9a03d;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 48px; cursor: pointer; transition: 0.1s;
+        }
+        .paddock-circle:hover { background: #5f553a; transform: scale(0.96); }
+        .right-area { flex: 4.5; display: flex; flex-wrap: nowrap; min-width: 0; }
+        .actions-panel {
+            flex: 2; background: #2a2a24; padding: 20px 16px;
+            display: flex; flex-direction: column; min-width: 160px;
+        }
+        .actions-title {
+            color: #efd48b; font-size: 1.1rem; border-left: 4px solid #c9a03d;
+            padding-left: 12px; margin-bottom: 15px;
+        }
+        .button-grid { display: flex; flex-direction: column; gap: 14px; }
+        .action-btn {
+            background: #3e3a2c; border: 2px solid #b69b54; color: #fffbee;
+            font-size: 18px; font-weight: bold; padding: 12px 28px; cursor: pointer;
+            font-family: monospace; border-radius: 0; letter-spacing: 4px; text-align: center;
+        }
+        .action-btn:hover { background: #5f553a; }
+        .explore-btn {
+            background: #5f4a2e; border: 2px solid #e7bf5e; color: #fff3cf;
+            font-size: 22px; font-weight: bold; padding: 14px 20px; cursor: pointer;
+            text-align: center; margin-top: 20px; letter-spacing: 6px; position: relative;
+        }
+        .explore-btn:hover { background: #7e623e; }
+        .build-panel {
+            flex: 1.3; background: #1e1e1c; border-left: 2px solid #5a4a2e;
+            padding: 20px 12px; display: none; flex-direction: column;
+        }
+        .build-title {
+            color: #e9d489; font-size: 1.2rem; border-bottom: 1px solid #7a6842;
+            padding-bottom: 8px; margin-bottom: 20px; border-left: 4px solid #c9a03d; padding-left: 12px;
+        }
+        .build-list { display: flex; flex-direction: column; gap: 14px; }
+        .build-button {
+            background: #3e3a2c; border: 2px solid #b69b54; color: #fffbee;
+            font-size: 16px; padding: 10px 16px; cursor: pointer; text-align: center;
+        }
+        .build-button:hover { background: #5f553a; }
+        .resource-panel {
+            flex: 1.2; background: #22221c; border-left: 2px solid #5a4a2e; padding: 20px 12px;
+        }
+        .resource-title {
+            color: #e9d489; font-size: 1.2rem; border-bottom: 1px solid #7a6842;
+            padding-bottom: 8px; margin-bottom: 20px; border-left: 4px solid #c9a03d; padding-left: 12px;
+        }
+        .resource-list { display: flex; flex-direction: column; gap: 18px; }
+        .resource-item {
+            font-size: 18px; font-weight: bold; color: #ffeaac; background: #2f2d24;
+            padding: 8px 12px; text-align: center; border: 1px solid #6b5a38;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .resource-rate { font-size: 12px; color: #8bc34a; }
+        .research-container {
+            width: 1400px; max-width: 98vw; background: #2c2b26;
+            border-radius: 24px; display: flex; flex-wrap: wrap; height: 550px;
+        }
+        .research-left {
+            flex: 1; background: #1e1e1c; display: flex; flex-direction: column;
+            align-items: center; padding-top: 30px;
+        }
+        .back-btn {
+            background: #3e3a2c; border: 2px solid #b69b54; padding: 16px 20px;
+            cursor: pointer; font-size: 48px;
+        }
+        .back-btn:hover { background: #5f553a; }
+        .research-right {
+            flex: 5; background: #2a2a24; padding: 20px; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 20px;
+        }
+        .research-section {
+            background: #1e1e1c; border-radius: 12px; padding: 12px; border: 1px solid #5a4a2e;
+        }
+        .section-title {
+            color: #efd48b; font-size: 1.1rem; border-left: 4px solid #c9a03d;
+            padding-left: 12px; margin-bottom: 12px;
+        }
+        .research-buttons { display: flex; flex-direction: column; gap: 10px; }
+        .research-btn {
+            background: #3e3a2c; border: 2px solid #b69b54; color: #fffbee;
+            font-size: 16px; padding: 8px 20px; cursor: pointer; text-align: left; width: fit-content;
+        }
+        .research-btn:hover { background: #5f553a; }
+        .researched-list {
+            display: flex; flex-direction: column; gap: 8px; color: #b0a57c; font-size: 14px; padding-left: 12px;
+        }
+        .sub-view {
+            width: 1400px; max-width: 98vw; background: #2c2b26;
+            border-radius: 24px; display: flex; flex-wrap: wrap; height: 550px;
+        }
+        .sub-left {
+            flex: 1; background: #1e1e1c; display: flex; flex-direction: column;
+            align-items: center; padding-top: 30px;
+        }
+        .sub-right {
+            flex: 5; background: #2a2a24; padding: 20px; overflow-y: auto;
+            display: flex; flex-direction: column;
+        }
+        .view-title { text-align: center; font-size: 28px; color: #efd48b; margin-bottom: 20px; }
+        .room-content {
+            display: flex; flex-direction: column; gap: 20px;
+            align-items: center; justify-content: center; height: 100%;
+        }
+        .room-btn {
+            background: #3e3a2c; border: 2px solid #b69b54; color: #fffbee;
+            font-size: 20px; padding: 12px 30px; cursor: pointer; width: 200px; text-align: center;
+        }
+        .room-btn:hover { background: #5f553a; }
+        .empty-text { color: #f0e2b6; font-size: 20px; text-align: center; }
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); display: flex; justify-content: center;
+            align-items: center; z-index: 20000;
+        }
+        .sleep-modal {
+            background: #2a2418; border: 3px solid #c9a03d; border-radius: 20px;
+            padding: 20px; width: 300px; text-align: center; display: flex;
+            flex-direction: column; gap: 15px; position: relative;
+        }
+        .sleep-modal .close-x {
+            position: absolute; top: 8px; right: 12px; font-size: 24px;
+            cursor: pointer; color: #ffefc0;
+        }
+        .sleep-modal button {
+            background: #5f4a2e; border: none; color: #fff3cf;
+            font-size: 18px; padding: 8px 16px; cursor: pointer;
+        }
+        .sleep-modal button:hover { background: #7e623e; }
+        .explore-modal {
+            background: #2a2418; border: 3px solid #c9a03d; border-radius: 20px;
+            padding: 30px; width: 400px; text-align: center; display: flex;
+            flex-direction: column; gap: 20px;
+        }
+        .explore-modal p { color: #f0e2b6; font-size: 20px; margin: 0; }
+        .explore-modal button {
+            background: #5f4a2e; border: none; color: #fff3cf;
+            font-size: 18px; padding: 10px; cursor: pointer;
+        }
+        .explore-modal button:hover { background: #7e623e; }
+        .big-event-modal {
+            background: #1a1a12; border: 5px solid #e7bf5e; border-radius: 20px;
+            padding: 50px 60px; max-width: 700px; width: 90%; color: #ffefc0;
+            font-size: 28px; text-align: center; display: flex; flex-direction: column;
+            gap: 30px; align-items: center; box-shadow: 0 0 50px rgba(231,191,94,0.3);
+        }
+        .big-event-modal p { font-size: 32px; line-height: 1.8; margin: 0; font-weight: bold; }
+        .big-event-modal button {
+            background: #5f4a2e; border: 2px solid #e7bf5e; color: #fff3cf;
+            font-size: 24px; padding: 14px 40px; cursor: pointer;
+            font-family: monospace; border-radius: 0; letter-spacing: 4px;
+        }
+        .big-event-modal button:hover { background: #7e623e; }
+        .story-modal {
+            background: #2a2418; border: 3px solid #c9a03d; border-radius: 20px;
+            padding: 30px 40px; max-width: 500px; width: 80%; color: #f0e2b6;
+            font-size: 18px; text-align: center;
+        }
+        .modal-close {
+            background: #5f4a2e; border: none; color: #fff3cf;
+            font-size: 18px; padding: 8px 24px; cursor: pointer; margin-top: 10px;
+        }
+        .hidden { display: none; }
+        @media (max-width: 800px) {
+            .global-time { font-size: 12px; top: 10px; right: 10px; }
+            .new-game-btn { top: 10px; right: 150px; }
+            .main-container, .sub-view { flex-direction: column; }
+            .right-area { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+<div id="globalTime" class="global-time">🕒 第1天 08:00</div>
+<button id="newGameBtn" class="new-game-btn">新游戏</button>
+
+<div id="mainView" class="main-container">
+    <div class="left-vertical">
+        <div class="event-panel">
+            <div class="event-title">事件栏</div>
+            <div class="event-log" id="eventLog"></div>
+        </div>
+        <div class="tech-panel">
+            <div class="tech-title">科研栏</div>
+            <div class="tech-content">
+                <div class="tech-circle" id="techButton">🧪<div id="redBadge" class="red-badge" style="display: none;"></div></div>
+            </div>
+        </div>
+        <div class="home-panel" id="homePanel">
+            <div class="home-title">家</div>
+            <div class="home-content" id="homeContent">
+                <div class="home-circle" id="homeButton">🏠</div>
+            </div>
+        </div>
+    </div>
+    <div class="right-area">
+        <div class="actions-panel">
+            <div class="actions-title">动作栏</div>
+            <div class="button-grid" id="actionArea">
+                <button class="action-btn" data-resource="food">食物</button>
+                <button class="action-btn" data-resource="water">淡水</button>
+                <button class="action-btn" data-resource="wood">干柴</button>
+            </div>
+            <div id="exploreButtonContainer" style="position: relative;"></div>
+        </div>
+        <div class="build-panel" id="buildPanel">
+            <div class="build-title">建造栏</div>
+            <div id="buildList" class="build-list"></div>
+        </div>
+        <div class="resource-panel">
+            <div class="resource-title">资源栏</div>
+            <div id="resourceList" class="resource-list"></div>
+        </div>
+    </div>
+</div>
+
+<div id="researchView" class="research-container hidden">
+    <div class="research-left"><div class="back-btn" id="backButton">↩️</div></div>
+    <div class="research-right">
+        <div class="research-section"><div class="section-title">可研究科技</div><div id="researchButtonsContainer" class="research-buttons"></div></div>
+        <div class="research-section"><div class="section-title">已研究科技</div><div id="researchedList" class="researched-list"></div></div>
+    </div>
+</div>
+
+<div id="livingRoomView" class="sub-view hidden">
+    <div class="sub-left"><div class="back-btn" id="exitHouseBtn">↩️</div></div>
+    <div class="sub-right">
+        <div class="view-title">客厅</div>
+        <div class="room-content"><button id="goToBedroomBtn" class="room-btn">去卧室</button></div>
+    </div>
+</div>
+
+<div id="bedroomView" class="sub-view hidden">
+    <div class="sub-left"><div class="back-btn" id="backToLivingRoomBtn">↩️</div></div>
+    <div class="sub-right">
+        <div class="view-title">卧室</div>
+        <div id="bedroomContent" class="room-content"><div class="empty-text">这里空空如也</div></div>
+    </div>
+</div>
+
+<div id="paddockView" class="sub-view hidden">
+    <div class="sub-left"><div class="back-btn" id="exitPaddockBtn">↩️</div></div>
+    <div class="sub-right">
+        <div class="view-title">动物围栏</div>
+        <div id="paddockContent" class="room-content"></div>
+    </div>
+</div>
+
+<div id="snakeView" class="sub-view hidden">
+    <div class="sub-left"><div class="back-btn" id="exitSnakeBtn">↩️</div></div>
+    <div class="sub-right">
+        <div class="view-title">蛇笼</div>
+        <div id="snakeContent" class="room-content"></div>
+    </div>
+</div>
+
+<script>
+    // ==================== 游戏状态 ====================
+    let gameState = {
+        resources: { food: { cur: 0, max: 10 }, water: { cur: 0, max: 10 }, wood: { cur: 0, max: 10 } },
+        researchedTechs: [],
+        builtBuildings: [],
+        unlockedTechs: [],
+        unreadTechCount: 0,
+        unreadTechs: [],
+        gameMinutes: 8 * 60,
+        gameDay: 1,
+        exploredForest: false,
+        hasClub: false,
+        komodoTamed: false,
+        komodoWorking: false,
+        breadResearched: false,
+        farmingActive: false,
+        evolutionTriggered: false,
+        deepForestUnlocked: false,
+        deepForestUnread: false,
+        deepForestTriggered: false,
+        snakeAttacked: false,
+        snakeTamed: false,
+        primalPower: false,
+        snakeFeedCount: 0,
+        snakeFoodRate: 0,
+        forestCenterUnlocked: false,
+        forestCenterUnread: false,
+        forestCenterTriggered: false,
+        gameFinished: false
+    };
+    const resourceNames = { food: "食物", water: "淡水", wood: "干柴" };
+
+    const allTechs = [
+        { resource: "food", techName: "食物存储技术", researchCost: { food: 5 }, building: "粮仓", buildCost: { food: 5, wood: 5 },
+          effect: () => { gameState.resources.food.max = 100; if(gameState.resources.food.cur > 100) gameState.resources.food.cur = 100; updateResourceUI(); addEvent("粮仓建成，食物上限100！"); } },
+        { resource: "water", techName: "蒸馏", researchCost: { water: 5 }, building: "蒸馏器", buildCost: { water: 5, wood: 3 },
+          effect: () => { addEvent("蒸馏器建成，淡水采集+5！"); } },
+        { resource: "wood", techName: "房屋建造", researchCost: { wood: 5 }, building: "房屋", buildCost: { wood: 8, food: 3 },
+          effect: () => { document.getElementById("homePanel").style.display = "flex"; addEvent("房屋建成！"); } },
+        { resource: "water", techName: "水袋", researchCost: { water: 10 }, building: null,
+          effect: () => { gameState.resources.water.max = 100; if(gameState.resources.water.cur > 100) gameState.resources.water.cur = 100; updateResourceUI(); addExploreButton(); addEvent("水袋研究完成，淡水上限100，解锁探索功能！"); } },
+        { resource: null, techName: "哨棒", researchCost: { wood: 20 }, building: null,
+          effect: () => { gameState.hasClub = true; addEvent("哨棒研究完成！现在可以驯服科莫多巨蜥。"); } },
+        { resource: null, techName: "动物围栏", researchCost: { wood: 100 }, building: null,
+          effect: () => { addPaddockCircle(); addEvent("动物围栏建成！可以在家下方进入动物围栏。"); } },
+        { resource: null, techName: "储物间", researchCost: { wood: 10 }, building: null,
+          effect: () => { gameState.resources.wood.max += 90; updateResourceUI(); addEvent("储物间建成，干柴上限+90！"); } },
+        { resource: null, techName: "卧室升级", researchCost: { wood: 50 }, building: null,
+          effect: () => { updateBedroomUI(); addEvent("卧室升级！床铺出现。"); } },
+        { resource: "food", techName: "面包", researchCost: { food: 50 }, building: null,
+          effect: () => { gameState.breadResearched = true; addEvent("面包研究完成！食物采集量+5。"); checkDeepForest(); } },
+        { resource: null, techName: "种田", researchCost: { food: 100 }, building: null,
+          effect: () => { gameState.farmingActive = true; addEvent("种田完成！每秒自动增加1食物。"); checkEvolution(); } },
+        { resource: null, techName: "巨蜥の原始力量", researchCost: {}, building: null,
+          effect: () => { gameState.primalPower = true; addEvent("获得巨蜥の原始力量！科龙将伴随你探索。"); checkForestCenter(); } },
+        { resource: null, techName: "毒蛇饲养技术", researchCost: { food: 100 }, building: null,
+          effect: () => { gameState.snakeTamed = true; addSnakeCircle(); addSnakeCatchButton(); addEvent("毒蛇饲养技术研究完成！探索界面新增捕蛇按钮。"); checkForestCenter(); } }
+    ];
+
+    // DOM
+    const eventLogDiv = document.getElementById("eventLog");
+    const resourceListDiv = document.getElementById("resourceList");
+    const actionBtns = document.querySelectorAll(".action-btn");
+    const redBadge = document.getElementById("redBadge");
+    const techButton = document.getElementById("techButton");
+    const mainView = document.getElementById("mainView");
+    const researchView = document.getElementById("researchView");
+    const backButton = document.getElementById("backButton");
+    const researchButtonsContainer = document.getElementById("researchButtonsContainer");
+    const researchedListDiv = document.getElementById("researchedList");
+    const buildPanel = document.getElementById("buildPanel");
+    const buildListDiv = document.getElementById("buildList");
+    const homeButton = document.getElementById("homeButton");
+    const homeContent = document.getElementById("homeContent");
+    const livingRoomView = document.getElementById("livingRoomView");
+    const bedroomView = document.getElementById("bedroomView");
+    const exitHouseBtn = document.getElementById("exitHouseBtn");
+    const goToBedroomBtn = document.getElementById("goToBedroomBtn");
+    const backToLivingRoomBtn = document.getElementById("backToLivingRoomBtn");
+    const bedroomContent = document.getElementById("bedroomContent");
+    const paddockView = document.getElementById("paddockView");
+    const exitPaddockBtn = document.getElementById("exitPaddockBtn");
+    const paddockContentDiv = document.getElementById("paddockContent");
+    const snakeView = document.getElementById("snakeView");
+    const exitSnakeBtn = document.getElementById("exitSnakeBtn");
+    const snakeContent = document.getElementById("snakeContent");
+    const exploreContainer = document.getElementById("exploreButtonContainer");
+
+    function updateTimeDisplay() {
+        const hours = Math.floor(gameState.gameMinutes / 60) % 24;
+        const minutes = gameState.gameMinutes % 60;
+        document.getElementById("globalTime").textContent = `🕒 第${gameState.gameDay}天 ${hours.toString().padStart(2,'0')}:${minutes.toString().padStart(2,'0')}`;
+    }
+    function addGameMinutes(minutes) {
+        if(minutes<=0) return;
+        let nm = gameState.gameMinutes + minutes;
+        let addDays = Math.floor(nm / 1440);
+        if(addDays>0){ gameState.gameDay += addDays; nm %= 1440; }
+        gameState.gameMinutes = nm;
+        updateTimeDisplay();
+        saveGame();
+    }
+
+    function addEvent(msg) {
+        const p = document.createElement("p"); p.textContent = msg;
+        eventLogDiv.appendChild(p); p.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        while(eventLogDiv.children.length > 30) eventLogDiv.removeChild(eventLogDiv.firstChild);
+        saveGame();
+    }
+    function updateResourceUI() {
+        resourceListDiv.innerHTML = "";
+        const items = [
+            { name: "食物", cur: gameState.resources.food.cur, max: gameState.resources.food.max, icon: "", rate: gameState.snakeFoodRate + (gameState.farmingActive ? 1 : 0) },
+            { name: "淡水", cur: gameState.resources.water.cur, max: gameState.resources.water.max, icon: "", rate: 0 },
+            { name: "干柴", cur: gameState.resources.wood.cur, max: gameState.resources.wood.max, icon: "🪵", rate: 0 }
+        ];
+        for(let it of items) {
+            let div = document.createElement("div"); div.className = "resource-item";
+            div.innerHTML = `${it.icon} ${it.name}：${it.cur} / ${it.max}`.trim();
+            if(it.rate > 0) {
+                let rateSpan = document.createElement("span"); rateSpan.className = "resource-rate";
+                rateSpan.textContent = `+${it.rate}/s`;
+                div.appendChild(rateSpan);
+            }
+            resourceListDiv.appendChild(div);
+        }
+    }
+    function modifyResource(resKey, delta) {
+        let r = gameState.resources[resKey];
+        if(delta > 0 && r.cur >= r.max) {
+            addEvent("已经满出来了！");
+            return false;
+        }
+        if(delta > 0 && r.cur + delta > r.max) {
+            r.cur = r.max;
+        } else {
+            r.cur = Math.max(0, r.cur + delta);
+        }
+        updateResourceUI();
+        return true;
+    }
+    function hasEnough(cost) { for(let [k,v] of Object.entries(cost)) if(gameState.resources[k].cur < v) return false; return true; }
+    function consume(cost) { for(let [k,v] of Object.entries(cost)) gameState.resources[k].cur -= v; updateResourceUI(); }
+
+    function checkUnlocks() {
+        for(let tech of allTechs) {
+            if(gameState.unlockedTechs.includes(tech.techName)) continue;
+            let can = false;
+            if(tech.techName === "水袋") can = gameState.resources.water.cur >= 10;
+            else if(tech.techName === "哨棒") can = gameState.exploredForest;
+            else if(tech.techName === "动物围栏") can = gameState.komodoTamed;
+            else if(tech.techName === "储物间" || tech.techName === "卧室升级") can = gameState.builtBuildings.includes("房屋");
+            else if(tech.techName === "面包") can = gameState.resources.food.cur >= 50;
+            else if(tech.techName === "种田") can = gameState.researchedTechs.includes("面包") && gameState.researchedTechs.includes("食物存储技术");
+            else if(tech.techName === "巨蜥の原始力量") can = gameState.primalPower && !gameState.researchedTechs.includes("巨蜥の原始力量");
+            else if(tech.techName === "毒蛇饲养技术") can = gameState.snakeAttacked && !gameState.researchedTechs.includes("毒蛇饲养技术");
+            else if(tech.resource) can = gameState.resources[tech.resource].cur >= 10;
+            if(can) {
+                gameState.unlockedTechs.push(tech.techName);
+                if(!gameState.unreadTechs.includes(tech.techName)) {
+                    gameState.unreadTechs.push(tech.techName);
+                    addEvent(`新科技可研究：${tech.techName}！`);
+                }
+            }
+        }
+        gameState.unreadTechCount = gameState.unreadTechs.length;
+        updateRedBadge();
+        updateResearchUI();
+    }
+
+    function researchTech(tech) {
+        if(gameState.researchedTechs.includes(tech.techName)) { addEvent(`${tech.techName} 已研究过。`); return; }
+        if(!hasEnough(tech.researchCost)) { let need = Object.entries(tech.researchCost).map(([k,v])=>`${resourceNames[k]||k} ${v}`).join("、"); addEvent(`资源不足，无法研究${tech.techName}。需要：${need}`); return; }
+        consume(tech.researchCost);
+        gameState.researchedTechs.push(tech.techName);
+        addEvent(`你研究了${tech.techName}！`);
+        addGameMinutes(60);
+        if(tech.building) {
+            updateBuildUI();
+        } else {
+            if(tech.effect) tech.effect();
+        }
+        gameState.unreadTechs = gameState.unreadTechs.filter(t=>t!==tech.techName);
+        gameState.unreadTechCount = gameState.unreadTechs.length;
+        updateRedBadge();
+        updateResearchUI();
+        checkUnlocks();
+        saveGame();
+    }
+
+    function buildBuilding(tech) {
+        if(gameState.builtBuildings.includes(tech.building)) { addEvent(`${tech.building} 已经建造过！`); return; }
+        if(!hasEnough(tech.buildCost)) { let need = Object.entries(tech.buildCost).map(([k,v])=>`${resourceNames[k]} ${v}`).join("、"); addEvent(`资源不足，无法建造${tech.building}。需要：${need}`); return; }
+        consume(tech.buildCost);
+        gameState.builtBuildings.push(tech.building);
+        addEvent(`你建造了${tech.building}！`);
+        addGameMinutes(120);
+        if(tech.effect) tech.effect();
+        updateBuildUI();
+        checkUnlocks();
+        saveGame();
+    }
+
+    function gatherResource(resKey, resName) {
+        let gain = 1;
+        if(resKey === "food" && gameState.breadResearched) gain = 5;
+        if(resKey === "water" && gameState.builtBuildings.includes("蒸馏器")) gain = 5;
+        if(resKey === "wood" && gameState.komodoWorking) gain = gameState.evolutionTriggered ? 20 : 10;
+        if(modifyResource(resKey, gain)) {
+            addEvent(`你采集了 ${gain} 份${resName}。`);
+            checkUnlocks();
+            saveGame();
+        }
+    }
+
+    function updateResearchUI() {
+        let available = allTechs.filter(t => gameState.unlockedTechs.includes(t.techName) && !gameState.researchedTechs.includes(t.techName));
+        researchButtonsContainer.innerHTML = "";
+        if(!available.length) researchButtonsContainer.innerHTML = '<div style="color:#b0a57c;">暂无</div>';
+        else for(let t of available) {
+            let costText = Object.entries(t.researchCost).length ? Object.entries(t.researchCost).map(([k,v])=>`${resourceNames[k]||k} ${v}`).join("、") : "无消耗";
+            let btn = document.createElement("button"); btn.className = "research-btn"; btn.textContent = `${t.techName} (消耗: ${costText})`;
+            btn.onclick = () => researchTech(t);
+            researchButtonsContainer.appendChild(btn);
+        }
+        researchedListDiv.innerHTML = gameState.researchedTechs.length ? gameState.researchedTechs.map(n=>`<div class="researched-item">${n}</div>`).join('') : '<div style="color:#b0a57c;">暂无</div>';
+    }
+
+    function updateBuildUI() {
+        let available = allTechs.filter(t => t.building && gameState.researchedTechs.includes(t.techName) && !gameState.builtBuildings.includes(t.building));
+        if(!available.length) { buildPanel.style.display = "none"; return; }
+        buildPanel.style.display = "flex"; buildListDiv.innerHTML = "";
+        for(let t of available) {
+            let btn = document.createElement("button"); btn.className = "build-button"; btn.textContent = t.building;
+            let costText = Object.entries(t.buildCost).map(([k,v])=>`${resourceNames[k]} ${v}`).join("，");
+            btn.title = `需要：${costText}`; btn.onclick = () => buildBuilding(t);
+            buildListDiv.appendChild(btn);
+        }
+    }
+
+    function updateRedBadge() {
+        if(gameState.unreadTechCount===0) redBadge.style.display="none";
+        else { redBadge.style.display="flex"; redBadge.textContent = gameState.unreadTechCount===1 ? "" : gameState.unreadTechCount; }
+    }
+    function onEnterResearch() {
+        if(gameState.unreadTechCount) { gameState.unreadTechCount=0; gameState.unreadTechs=[]; updateRedBadge(); saveGame(); }
+        updateResearchUI();
+    }
+
+    function checkDeepForest() {
+        if(gameState.researchedTechs.includes("面包") && gameState.researchedTechs.includes("水袋") && !gameState.deepForestUnlocked) {
+            gameState.deepForestUnlocked = true;
+            gameState.deepForestUnread = true;
+            updateExploreBadge();
+            addEvent("森林深处已解锁！探索按钮出现新区域。");
+        }
+    }
+
+    function checkForestCenter() {
+        if((gameState.snakeTamed || gameState.primalPower) && !gameState.forestCenterUnlocked) {
+            gameState.forestCenterUnlocked = true;
+            gameState.forestCenterUnread = true;
+            updateExploreBadge();
+            addEvent("森林中心已解锁！探索按钮出现新区域。");
+        }
+    }
+
+    function checkEvolution() {
+        if(gameState.farmingActive && gameState.komodoTamed && !gameState.evolutionTriggered) {
+            gameState.evolutionTriggered = true;
+            let overlay = document.createElement("div"); overlay.className = "modal-overlay";
+            let modal = document.createElement("div"); modal.className = "big-event-modal";
+            modal.innerHTML = `<p>科莫多巨蜥望见满田粮食，变得更强大了。</p><button id="evoOk">确定</button>`;
+            overlay.appendChild(modal); document.body.appendChild(overlay);
+            modal.querySelector("#evoOk").onclick = () => { overlay.remove(); addEvent("科莫多巨蜥变得更强大了！干柴采集量提升至20。"); saveGame(); };
+        }
+    }
+
+    function updateExploreBadge() {
+        let exploreBtn = exploreContainer.querySelector("#exploreBtn");
+        if(!exploreBtn) return;
+        let badge = exploreBtn.querySelector(".explore-red-badge");
+        if(gameState.deepForestUnread || gameState.forestCenterUnread) {
+            if(!badge) {
+                badge = document.createElement("div");
+                badge.className = "red-badge explore-red-badge";
+                badge.style.cssText = "position:absolute;top:-5px;right:-5px;background:#ff3b30;border-radius:50%;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;color:white;padding:0 5px;border:1px solid #fff;";
+                exploreBtn.appendChild(badge);
+            }
+            badge.style.display = "flex";
+        } else if(badge) badge.style.display = "none";
+    }
+
+    function addExploreButton() {
+        if(exploreContainer.querySelector("#exploreBtn")) return;
+        let btn = document.createElement("button"); btn.id = "exploreBtn"; btn.className = "explore-btn"; btn.textContent = "🌴 探索";
+        btn.style.position = "relative";
+        btn.onclick = showExploreModal;
+        exploreContainer.appendChild(btn);
+    }
+    function showExploreModal() {
+        gameState.deepForestUnread = false;
+        gameState.forestCenterUnread = false;
+        updateExploreBadge();
+        let overlay = document.createElement("div"); overlay.className = "modal-overlay";
+        let modalDiv = document.createElement("div"); modalDiv.className = "explore-modal";
+        let buttons = `<button id="exploreForest">森林外围</button>`;
+        if(gameState.deepForestUnlocked) buttons += `<button id="exploreDeepForest">森林深处</button>`;
+        if(gameState.forestCenterUnlocked) buttons += `<button id="exploreForestCenter">森林中心</button>`;
+        if(gameState.snakeTamed) buttons += `<button id="catchSnakeBtn">捕蛇</button>`;
+        buttons += `<button id="closeExploreModal">关闭</button>`;
+        modalDiv.innerHTML = buttons;
+        overlay.appendChild(modalDiv); document.body.appendChild(overlay);
+
+        modalDiv.querySelector("#closeExploreModal").onclick = () => overlay.remove();
+
+        let forestBtn = modalDiv.querySelector("#exploreForest");
+        if(forestBtn) forestBtn.onclick = () => {
+            overlay.remove();
+            if(gameState.komodoTamed) {
+                let msgOverlay = document.createElement("div"); msgOverlay.className = "modal-overlay";
+                let msgDiv = document.createElement("div"); msgDiv.className = "explore-modal";
+                msgDiv.innerHTML = `<p>这里空空如也</p><button id="msgOk">确定</button>`;
+                msgOverlay.appendChild(msgDiv); document.body.appendChild(msgOverlay);
+                msgDiv.querySelector("#msgOk").onclick = () => msgOverlay.remove();
+                return;
+            }
+            if(!gameState.hasClub) {
+                let msgOverlay = document.createElement("div"); msgOverlay.className = "modal-overlay";
+                let msgDiv = document.createElement("div"); msgDiv.className = "explore-modal";
+                msgDiv.innerHTML = `<p>你遭遇科莫多巨蜥的袭击，你赶忙跑回了家。</p><button id="msgOk">确定</button>`;
+                msgOverlay.appendChild(msgDiv); document.body.appendChild(msgOverlay);
+                msgDiv.querySelector("#msgOk").onclick = () => { msgOverlay.remove(); };
+                addEvent("你在森林外围遭遇科莫多巨蜥袭击，慌忙逃回家。");
+                if(!gameState.exploredForest) {
+                    gameState.exploredForest = true;
+                    checkUnlocks(); saveGame();
+                }
+            } else {
+                let tameOverlay = document.createElement("div"); tameOverlay.className = "modal-overlay";
+                let tameDiv = document.createElement("div"); tameDiv.className = "explore-modal";
+                tameDiv.innerHTML = `<p>你使用哨棒驯服了科莫多巨蜥！</p><button id="tameOk">回家</button>`;
+                tameOverlay.appendChild(tameDiv); document.body.appendChild(tameOverlay);
+                tameDiv.querySelector("#tameOk").onclick = () => {
+                    tameOverlay.remove();
+                    addEvent("你用哨棒驯服了科莫多巨蜥！");
+                    if(!gameState.komodoTamed) {
+                        gameState.komodoTamed = true;
+                        checkUnlocks(); saveGame();
+                    }
+                };
+            }
+        };
+
+        let deepForestBtn = modalDiv.querySelector("#exploreDeepForest");
+        if(deepForestBtn) deepForestBtn.onclick = () => {
+            overlay.remove();
+            if(gameState.deepForestTriggered) {
+                let emptyOverlay = document.createElement("div"); emptyOverlay.className = "modal-overlay";
+                let emptyDiv = document.createElement("div"); emptyDiv.className = "explore-modal";
+                emptyDiv.innerHTML = `<p>这里空空如也</p><button id="msgOk">确定</button>`;
+                emptyOverlay.appendChild(emptyDiv); document.body.appendChild(emptyOverlay);
+                emptyDiv.querySelector("#msgOk").onclick = () => emptyOverlay.remove();
+                return;
+            }
+            gameState.deepForestTriggered = true;
+            let bigOverlay = document.createElement("div"); bigOverlay.className = "modal-overlay";
+            let bigModal = document.createElement("div"); bigModal.className = "big-event-modal";
+            bigModal.innerHTML = `<p>你在一颗大树的树枝上发现了数十条海岛竹叶青，绿的、蓝的、黄的......</p><button id="continueBtn">继续</button>`;
+            bigOverlay.appendChild(bigModal); document.body.appendChild(bigOverlay);
+            addEvent("你在森林深处发现了海岛竹叶青……");
+            bigModal.querySelector("#continueBtn").onclick = () => {
+                bigOverlay.remove();
+                addEvent("你晕倒了……");
+                if(gameState.komodoTamed) {
+                    let komoOverlay = document.createElement("div"); komoOverlay.className = "modal-overlay";
+                    let komoModal = document.createElement("div"); komoModal.className = "big-event-modal";
+                    komoModal.innerHTML = `<p>科龙将你带回家里......</p><button id="komoHome">回家</button>`;
+                    komoOverlay.appendChild(komoModal); document.body.appendChild(komoOverlay);
+                    komoModal.querySelector("#komoHome").onclick = () => {
+                        komoOverlay.remove();
+                        addEvent("科龙将你带回了家。");
+                        gameState.primalPower = true;
+                        checkUnlocks();
+                        saveGame();
+                    };
+                } else {
+                    let snakeOverlay = document.createElement("div"); snakeOverlay.className = "modal-overlay";
+                    let snakeModal = document.createElement("div"); snakeModal.className = "big-event-modal";
+                    snakeModal.innerHTML = `<p>无数毒蛇将你围困......</p><button id="snakeHome">回家</button>`;
+                    snakeOverlay.appendChild(snakeModal); document.body.appendChild(snakeOverlay);
+                    snakeModal.querySelector("#snakeHome").onclick = () => {
+                        snakeOverlay.remove();
+                        addEvent("你被毒蛇围困，好不容易逃回家。");
+                        gameState.snakeAttacked = true;
+                        checkUnlocks();
+                        saveGame();
+                    };
+                }
+            };
+        };
+
+        let centerBtn = modalDiv.querySelector("#exploreForestCenter");
+        if(centerBtn) centerBtn.onclick = () => {
+            overlay.remove();
+            if(gameState.forestCenterTriggered) {
+                let emptyOverlay = document.createElement("div"); emptyOverlay.className = "modal-overlay";
+                let emptyDiv = document.createElement("div"); emptyDiv.className = "explore-modal";
+                emptyDiv.innerHTML = `<p>这里空空如也</p><button id="msgOk">确定</button>`;
+                emptyOverlay.appendChild(emptyDiv); document.body.appendChild(emptyOverlay);
+                emptyDiv.querySelector("#msgOk").onclick = () => emptyOverlay.remove();
+                return;
+            }
+            gameState.forestCenterTriggered = true;
+            let bigOverlay = document.createElement("div"); bigOverlay.className = "modal-overlay";
+            let bigModal = document.createElement("div"); bigModal.className = "big-event-modal";
+            bigModal.innerHTML = `<p>超级无敌γ科技之无穷的新次元力量</p><button id="touchBtn">触碰</button>`;
+            bigOverlay.appendChild(bigModal); document.body.appendChild(bigOverlay);
+            bigModal.querySelector("#touchBtn").onclick = () => {
+                bigOverlay.remove();
+                gameWin();
+            };
+        };
+
+        let catchBtn = modalDiv.querySelector("#catchSnakeBtn");
+        if(catchBtn) catchBtn.onclick = () => {
+            overlay.remove();
+            if(!gameState.snakeTamed) return;
+            if(!document.getElementById("snakeCircle")) {
+                addSnakeCircle();
+                addEvent("你捕获了一条毒蛇！");
+            } else {
+                addEvent("你已经捕获过毒蛇了。");
+            }
+        };
+    }
+
+    function gameWin() {
+        gameState.gameFinished = true;
+        saveGame();
+        let winOverlay = document.createElement("div"); winOverlay.className = "modal-overlay";
+        let winModal = document.createElement("div"); winModal.className = "big-event-modal";
+        winModal.innerHTML = `<p>你触碰了超级无敌γ科技之无穷的新次元力量，成功征服了这座岛屿！</p><button id="newGameWin">新游戏</button>`;
+        winOverlay.appendChild(winModal); document.body.appendChild(winOverlay);
+        winModal.querySelector("#newGameWin").onclick = () => {
+            localStorage.removeItem("tropicalIslandSave");
+            location.reload();
+        };
+    }
+
+    function addSnakeCatchButton() {}
+
+    function addPaddockCircle() {
+        if(document.getElementById("paddockCircle")) return;
+        let circle = document.createElement("div"); circle.id = "paddockCircle"; circle.className = "paddock-circle"; circle.textContent = "🦎";
+        circle.onclick = () => {
+            mainView.classList.add("hidden"); paddockView.classList.remove("hidden"); updatePaddockUI();
+        };
+        homeContent.appendChild(circle);
+    }
+    function updatePaddockUI() {
+        paddockContentDiv.innerHTML = "";
+        let contentDiv = document.createElement("div"); contentDiv.className = "room-content";
+        let petBtn = document.createElement("button"); petBtn.className = "room-btn"; petBtn.textContent = "摸摸头~";
+        petBtn.onclick = () => {
+            let float = document.createElement("div"); float.textContent = "吼吼~";
+            float.style.position = "fixed"; float.style.left = "50%"; float.style.top = "50%"; float.style.transform = "translate(-50%, -50%)";
+            float.style.backgroundColor = "#ffefc0"; float.style.color = "#2c2b26"; float.style.padding = "8px 16px";
+            float.style.borderRadius = "20px"; float.style.fontSize = "20px"; float.style.fontWeight = "bold";
+            float.style.zIndex = "10001"; float.style.pointerEvents = "none";
+            document.body.appendChild(float); setTimeout(() => float.remove(), 800);
+        };
+        contentDiv.appendChild(petBtn);
+        if(!gameState.komodoWorking) {
+            let workBtn = document.createElement("button"); workBtn.className = "room-btn"; workBtn.textContent = "干活去！";
+            workBtn.onclick = () => {
+                gameState.komodoWorking = true;
+                updatePaddockUI();
+                addEvent("科莫多巨蜥开始干活！现在每次砍柴获得" + (gameState.evolutionTriggered ? "20" : "10") + "干柴。");
+                saveGame();
+            };
+            contentDiv.appendChild(workBtn);
+        }
+        paddockContentDiv.appendChild(contentDiv);
+    }
+
+    function addSnakeCircle() {
+        if(document.getElementById("snakeCircle")) return;
+        let circle = document.createElement("div"); circle.id = "snakeCircle"; circle.className = "paddock-circle"; circle.textContent = "🐍";
+        circle.onclick = () => {
+            mainView.classList.add("hidden"); snakeView.classList.remove("hidden"); updateSnakeUI();
+        };
+        homeContent.appendChild(circle);
+    }
+    function updateSnakeUI() {
+        snakeContent.innerHTML = "";
+        let contentDiv = document.createElement("div"); contentDiv.className = "room-content";
+        let feedBtn = document.createElement("button"); feedBtn.className = "room-btn"; feedBtn.textContent = "喂食 (消耗10食物)";
+        feedBtn.title = "消耗10点食物";
+        feedBtn.onclick = () => {
+            if(gameState.resources.food.cur < 10) {
+                addEvent("食物不够了！");
+                return;
+            }
+            gameState.resources.food.cur -= 10;
+            gameState.snakeFeedCount++;
+            updateResourceUI();
+            let float = document.createElement("div"); float.textContent = "mia~mia~mia";
+            float.style.position = "fixed"; float.style.left = "50%"; float.style.top = "50%"; float.style.transform = "translate(-50%, -50%)";
+            float.style.backgroundColor = "#ffefc0"; float.style.color = "#2c2b26"; float.style.padding = "8px 16px";
+            float.style.borderRadius = "20px"; float.style.fontSize = "20px"; float.style.fontWeight = "bold";
+            float.style.zIndex = "10001"; float.style.pointerEvents = "none";
+            document.body.appendChild(float); setTimeout(() => float.remove(), 800);
+            if(gameState.snakeFeedCount >= 5 && gameState.snakeFoodRate === 0) {
+                gameState.snakeFoodRate = 4;
+                addEvent("毒蛇吃饱了！每秒自动增加4食物。");
+            }
+            updateResourceUI();
+            saveGame();
+        };
+        contentDiv.appendChild(feedBtn);
+        snakeContent.appendChild(contentDiv);
+    }
+
+    function updateBedroomUI() {
+        if(gameState.researchedTechs.includes("卧室升级")) {
+            bedroomContent.innerHTML = `<button id="bedBtn" class="room-btn">床铺</button>`;
+            document.getElementById("bedBtn")?.addEventListener("click", showSleepModal);
+        } else bedroomContent.innerHTML = '<div class="empty-text">这里空空如也</div>';
+    }
+    function showSleepModal() {
+        let overlay = document.createElement("div"); overlay.className = "modal-overlay";
+        overlay.innerHTML = `<div class="sleep-modal"><div class="close-x">✖</div><button id="sleep3">睡3小时</button><button id="sleep6">睡6小时</button><button id="sleep9">睡9小时</button></div>`;
+        document.body.appendChild(overlay);
+        let closeX = overlay.querySelector(".close-x");
+        let s3=overlay.querySelector("#sleep3"), s6=overlay.querySelector("#sleep6"), s9=overlay.querySelector("#sleep9");
+        let close=()=>overlay.remove();
+        closeX.onclick = close;
+        s3.onclick=()=>{ addGameMinutes(180); addEvent("你睡了3小时。"); close(); };
+        s6.onclick=()=>{ addGameMinutes(360); addEvent("你睡了6小时。"); close(); };
+        s9.onclick=()=>{ addGameMinutes(540); addEvent("你睡了9小时。"); close(); };
+    }
+
+    function showLivingRoom() { mainView.classList.add("hidden"); researchView.classList.add("hidden"); bedroomView.classList.add("hidden"); paddockView.classList.add("hidden"); snakeView.classList.add("hidden"); livingRoomView.classList.remove("hidden"); }
+    function showBedroom() { livingRoomView.classList.add("hidden"); bedroomView.classList.remove("hidden"); updateBedroomUI(); }
+    function exitToMain() { livingRoomView.classList.add("hidden"); bedroomView.classList.add("hidden"); paddockView.classList.add("hidden"); snakeView.classList.add("hidden"); mainView.classList.remove("hidden"); }
+    function backToLiving() { bedroomView.classList.add("hidden"); livingRoomView.classList.remove("hidden"); }
+    function exitPaddock() { paddockView.classList.add("hidden"); mainView.classList.remove("hidden"); }
+    function exitSnake() { snakeView.classList.add("hidden"); mainView.classList.remove("hidden"); }
+
+    actionBtns.forEach(btn => btn.addEventListener("click", () => { let key = btn.getAttribute("data-resource"); gatherResource(key, resourceNames[key]); }));
+    techButton.onclick = () => { onEnterResearch(); mainView.classList.add("hidden"); researchView.classList.remove("hidden"); };
+    backButton.onclick = () => { researchView.classList.add("hidden"); mainView.classList.remove("hidden"); };
+    homeButton?.addEventListener("click", showLivingRoom);
+    exitHouseBtn?.addEventListener("click", exitToMain);
+    goToBedroomBtn?.addEventListener("click", showBedroom);
+    backToLivingRoomBtn?.addEventListener("click", backToLiving);
+    exitPaddockBtn?.addEventListener("click", exitPaddock);
+    exitSnakeBtn?.addEventListener("click", exitSnake);
+    document.getElementById("newGameBtn").onclick = () => { localStorage.removeItem("tropicalIslandSave"); location.reload(); };
+
+    function saveGame() { localStorage.setItem("tropicalIslandSave", JSON.stringify(gameState)); }
+    function loadGame() {
+        let raw = localStorage.getItem("tropicalIslandSave"); if(!raw) return false;
+        let data = JSON.parse(raw);
+        gameState = data;
+        updateResourceUI(); updateResearchUI(); updateBuildUI(); updateRedBadge(); updateTimeDisplay();
+        if(gameState.researchedTechs.includes("水袋")) addExploreButton();
+        if(gameState.deepForestUnlocked || gameState.forestCenterUnlocked) updateExploreBadge();
+        if(gameState.builtBuildings.includes("房屋")) {
+            document.getElementById("homePanel").style.display = "flex";
+            if(gameState.researchedTechs.includes("动物围栏")) addPaddockCircle();
+            if(gameState.snakeTamed) addSnakeCircle();
+        }
+        if(gameState.researchedTechs.includes("卧室升级")) updateBedroomUI();
+        addEvent("游戏已加载存档。");
+        return true;
+    }
+
+    let farmingInterval = null;
+    function startAutoTimers() {
+        if(farmingInterval) clearInterval(farmingInterval);
+        farmingInterval = setInterval(() => {
+            let totalRate = (gameState.farmingActive ? 1 : 0) + gameState.snakeFoodRate;
+            if(totalRate > 0 && !gameState.gameFinished) {
+                if(gameState.resources.food.cur < gameState.resources.food.max) {
+                    gameState.resources.food.cur = Math.min(gameState.resources.food.cur + totalRate, gameState.resources.food.max);
+                    updateResourceUI();
+                }
+            }
+        }, 1000);
+    }
+
+    if(!loadGame()) {
+        updateResourceUI(); updateResearchUI(); updateBuildUI(); updateTimeDisplay();
+        let storyModal = document.createElement("div"); storyModal.className = "modal-overlay";
+        storyModal.innerHTML = `<div class="story-modal"><p>背景故事</p><p>你是一名游客，独身前往阿美莉卡。但飞机失事，迫降至热带群岛，整机只有你活了下来。</p><button class="modal-close">开始生存</button></div>`;
+        document.body.appendChild(storyModal);
+        storyModal.querySelector(".modal-close").onclick = () => {
+            storyModal.remove();
+            addEvent("你是一名游客，独身前往阿美莉卡。但飞机失事，迫降至热带群岛，整机只有你活了下来。");
+            setInterval(() => addGameMinutes(1), 1000);
+            startAutoTimers();
+        };
+    } else {
+        setInterval(() => addGameMinutes(1), 1000);
+        startAutoTimers();
+    }
+</script>
+</body>
+</html>
